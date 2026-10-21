@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 知识库内容有错
+    url: https://github.com/eiei-ee/math-solver-unified/blob/main/CONTRIBUTING.md#知识库贡献
+    about: 公式勘误请先读知识库贡献约定，需要注明成立条件和依据。
+  - name: 安全问题
+    url: https://github.com/eiei-ee/math-solver-unified/security/advisories/new
+    about: 请不要公开报告漏洞，使用私密报告通道。

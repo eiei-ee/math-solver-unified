@@ -1,5 +1,8 @@
 # 数学题解答助手（知识库版）
 
+[![CI](https://github.com/eiei-ee/math-solver-unified/actions/workflows/ci.yml/badge.svg)](https://github.com/eiei-ee/math-solver-unified/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 一个融合多模态大模型与本地 RAG 知识库的 Electron 桌面应用。它以 `math-solver` 的桌面交互和多模型适配为基础，将 `math-solver-rag` 的知识文档、COSTAR 提示词与 TF-IDF 检索移植为纯 TypeScript 实现，不需要 Python、LangChain、Gradio 或向量数据库。
 
 ## 下载与版本关系
@@ -111,16 +114,39 @@ docs/                          架构、探索报告和来源说明
 ## 已知边界
 
 - 当前 RAG 是小型词法检索，不是语义 embedding；追问“那第二问呢”这类缺少上下文关键词的查询可能命中较差。
-- 内置资料应继续做数学正确性审校，模型答案也必须由使用者复核。
+- 内置资料在 2026-10-21 做过一轮勘误，但仍需持续审校；模型答案必须由使用者复核。
 - 模型名称和第三方 API 可能变化，若服务商下线模型，需要更新注册表。
 - 对话历史当前只保存在本机，不提供云同步或跨设备迁移。
-- 当前没有自动调用真实模型的 CI 测试，避免消耗配额和暴露密钥。
+- CI 只运行确定性的单元测试与类型检查，不调用真实模型，避免消耗配额和暴露密钥。
 
 ## 来源与许可
+
+本项目以 **MIT 许可证**发布，全文见 [LICENSE](LICENSE)。
 
 融合基线：
 
 - [`eiei-ee/math-solver`](https://github.com/eiei-ee/math-solver) @ `1484144bbaedaaf2418874c32792f3b728158b63`
 - [`eiei-ee/math-solver-rag`](https://github.com/eiei-ee/math-solver-rag) @ `b143fa4e5db9d2670bdc3f0f63b011920c8741f8`
 
-详细迁移关系见 [`docs/provenance.md`](docs/provenance.md)，完整代码探索见 [`docs/REPOSITORY_EXPLORATION.md`](docs/REPOSITORY_EXPLORATION.md)。仓库权利人于 2026-10-12 决定暂不授予开源许可证，保留权利，详见 [RIGHTS.md](RIGHTS.md)。知识文档和第三方依赖的权利边界单独保留，不随应用公开展示而新增授权。
+两个源仓同属本项目权利人，因此可以统一以 MIT 重新许可。详细迁移关系见 [`docs/provenance.md`](docs/provenance.md)，完整代码探索见 [`docs/REPOSITORY_EXPLORATION.md`](docs/REPOSITORY_EXPLORATION.md)。
+
+本仓库在 2026-10-12 曾决定保留全部权利；2026-10-21 权利人改为以 MIT 发布。2026-10-21 之前的历史提交与下载包仍适用当时的条款，详见 [RIGHTS.md](RIGHTS.md)。
+
+第三方依赖（Electron、React、KaTeX、Tailwind 等）各自遵循原有许可证，不因本项目改用 MIT 而改变。
+
+## 内容准确性
+
+内置知识库是检索用的辅助材料，不是教材：
+
+- 覆盖常见公式与方法的索引，不做完整讲解
+- 尚未经过外部数学教师审校
+- 模型输出可能出错，答案必须由使用者自行核对
+
+知识库的每条结论都应写明成立条件。若你发现漏了前提、把充分条件写成充要条件，或收录了来源不明的题目，欢迎按 [CONTRIBUTING.md](CONTRIBUTING.md#知识库贡献) 提 PR。
+
+## 参与贡献
+
+- 提交前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全问题请走[私密报告通道](https://github.com/eiei-ee/math-solver-unified/security/advisories/new)，不要开公开 issue
+- 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- 安全问题的影响面与已知设计取舍见 [SECURITY.md](SECURITY.md)

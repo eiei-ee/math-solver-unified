@@ -1,0 +1,87 @@
+name: 报告问题
+description: 界面异常、崩溃、请求失败、渲染错误等
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量把信息填全——**没有复现步骤的报告通常无法定位**。
+
+        如果是安全问题，请不要在这里发，改用[私密漏洞报告](https://github.com/eiei-ee/math-solver-unified/security/advisories/new)。
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 实际行为是什么，你期望的是什么
+      placeholder: 我点了"停止生成"，但流式输出没有停止，界面一直停在加载状态。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从启动开始，一步步写清楚
+      placeholder: |
+        1. 打开应用，进入设置，选择 DeepSeek
+        2. 输入一道带图片的题
+        3. 点击发送
+        4. 在生成过程中点击"停止生成"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 问题区域
+      options:
+        - 模型请求 / 流式输出
+        - 知识库检索（RAG）
+        - 公式渲染（KaTeX / Markdown）
+        - 图片输入与识别
+        - 设置与密钥
+        - 界面布局与交互
+        - 打包与安装
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      description: 见设置页，或 `package.json` 的 version 字段
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: provider
+    attributes:
+      label: 使用的模型服务商与模型名
+      placeholder: DeepSeek / deepseek-chat
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台输出或截图
+      description: 开发模式下按 F12 可打开开发者工具。**请先删除其中的 API Key 和题目中的个人信息。**
+      render: shell
+    validations:
+      required: false
