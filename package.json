@@ -3,6 +3,28 @@
   "version": "1.0.0",
   "description": "融合多模态大模型与本地 RAG 知识库的数学题解答助手",
   "author": "eiei-ee",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eiei-ee/math-solver-unified.git"
+  },
+  "homepage": "https://github.com/eiei-ee/math-solver-unified#readme",
+  "bugs": {
+    "url": "https://github.com/eiei-ee/math-solver-unified/issues"
+  },
+  "keywords": [
+    "math",
+    "education",
+    "electron",
+    "rag",
+    "tf-idf",
+    "llm",
+    "katex",
+    "chinese"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -36,6 +58,5 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.6.3"
-  },
-  "license": "UNLICENSED"
+  }
 }
