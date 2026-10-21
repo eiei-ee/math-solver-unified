@@ -11,15 +11,15 @@ $$\vec{a} = (x_1, y_1, z_1), \quad \vec{b} = (x_2, y_2, z_2)$$
 ### 数量积（点乘）
 $$\vec{a} \cdot \vec{b} = x_1x_2 + y_1y_2 + z_1z_2 = |\vec{a}||\vec{b}|\cos\theta$$
 
-- $\vec{a} \perp \vec{b} \iff \vec{a} \cdot \vec{b} = 0$
+- $\vec{a} \perp \vec{b} \iff \vec{a} \cdot \vec{b} = 0$（前提是 $\vec{a}$、$\vec{b}$ 都是非零向量；零向量与任何向量的数量积都为 $0$，但零向量方向不确定，不能据此讨论垂直）
 
 ### 向量积（叉乘）
 $$\vec{a} \times \vec{b} = \begin{vmatrix} \vec{i} & \vec{j} & \vec{k} \\ x_1 & y_1 & z_1 \\ x_2 & y_2 & z_2 \end{vmatrix}$$
 
 $|\vec{a} \times \vec{b}| = |\vec{a}||\vec{b}|\sin\theta$，方向由右手定则确定。
 
-- 面积：$S = |\vec{a} \times \vec{b}|$
-- $\vec{a} \parallel \vec{b} \iff \vec{a} \times \vec{b} = \vec{0}$
+- 面积：以 $\vec{a}$、$\vec{b}$ 为邻边的平行四边形面积 $S = |\vec{a} \times \vec{b}|$，对应三角形面积为 $\frac{1}{2}|\vec{a} \times \vec{b}|$
+- $\vec{a} \parallel \vec{b} \iff \vec{a} \times \vec{b} = \vec{0}$（其中一个为零向量时也成立）
 
 ## 空间中的平面与直线
 

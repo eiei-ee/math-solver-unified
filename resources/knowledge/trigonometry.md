@@ -3,7 +3,13 @@
 ## 三角函数定义
 
 ### 基本定义
+锐角情形（直角三角形中）：
 $$\sin\alpha = \frac{\text{对边}}{\text{斜边}}, \quad \cos\alpha = \frac{\text{邻边}}{\text{斜边}}, \quad \tan\alpha = \frac{\text{对边}}{\text{邻边}}$$
+
+任意角需要用单位圆定义：设角 $\alpha$ 的终边与单位圆交于点 $P(x, y)$，则
+$$\sin\alpha = y, \quad \cos\alpha = x, \quad \tan\alpha = \frac{y}{x} \ (x \neq 0)$$
+
+后面的诱导公式、和差公式都按**任意角**成立，不能只用直角三角形去理解。
 
 ### 基本关系
 - $\sin^2\alpha + \cos^2\alpha = 1$
@@ -35,6 +41,9 @@ $$\tan 2\alpha = \frac{2\tan\alpha}{1 - \tan^2\alpha}$$
 
 $$\sin\frac{\alpha}{2} = \pm\sqrt{\frac{1 - \cos\alpha}{2}}$$
 $$\cos\frac{\alpha}{2} = \pm\sqrt{\frac{1 + \cos\alpha}{2}}$$
+$$\tan\frac{\alpha}{2} = \frac{\sin\alpha}{1 + \cos\alpha} = \frac{1 - \cos\alpha}{\sin\alpha}$$
+
+$\pm$ 号**由 $\dfrac{\alpha}{2}$ 所在象限决定**，不能一律取正。已知 $\alpha$ 的范围时，要先推出 $\dfrac{\alpha}{2}$ 的范围再定号。$\tan\dfrac{\alpha}{2}$ 的两个写法不含根号，可以跳过定号这一步。
 
 ## 和差化积
 
