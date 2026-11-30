@@ -3,38 +3,43 @@
 ## 向量基础
 
 ### 向量运算
+在三维空间的右手直角坐标系中，取相互垂直的单位基向量 $\vec{i},\vec{j},\vec{k}$，设
 $$\vec{a} = (x_1, y_1, z_1), \quad \vec{b} = (x_2, y_2, z_2)$$
 
 - 加法：$\vec{a} + \vec{b} = (x_1+x_2, y_1+y_2, z_1+z_2)$
 - 数乘：$\lambda\vec{a} = (\lambda x_1, \lambda y_1, \lambda z_1)$
 
 ### 数量积（点乘）
-$$\vec{a} \cdot \vec{b} = x_1x_2 + y_1y_2 + z_1z_2 = |\vec{a}||\vec{b}|\cos\theta$$
+$$\vec{a} \cdot \vec{b} = x_1x_2 + y_1y_2 + z_1z_2$$
 
-- $\vec{a} \perp \vec{b} \iff \vec{a} \cdot \vec{b} = 0$（前提是 $\vec{a}$、$\vec{b}$ 都是非零向量；零向量与任何向量的数量积都为 $0$，但零向量方向不确定，不能据此讨论垂直）
+当两向量均非零时，设夹角为 $\theta\in[0,\pi]$，则 $\vec{a}\cdot\vec{b}=|\vec{a}||\vec{b}|\cos\theta$，点积为零恰好对应夹角为直角。零向量与任何向量的点积都为零，两者之间的夹角无定义。
 
 ### 向量积（叉乘）
 $$\vec{a} \times \vec{b} = \begin{vmatrix} \vec{i} & \vec{j} & \vec{k} \\ x_1 & y_1 & z_1 \\ x_2 & y_2 & z_2 \end{vmatrix}$$
 
-$|\vec{a} \times \vec{b}| = |\vec{a}||\vec{b}|\sin\theta$，方向由右手定则确定。
+当两向量均非零时，$|\vec{a}\times\vec{b}|=|\vec{a}||\vec{b}|\sin\theta$。叉积非零时，其方向由右手定则确定。
 
 - 面积：以 $\vec{a}$、$\vec{b}$ 为邻边的平行四边形面积 $S = |\vec{a} \times \vec{b}|$，对应三角形面积为 $\frac{1}{2}|\vec{a} \times \vec{b}|$
-- $\vec{a} \parallel \vec{b} \iff \vec{a} \times \vec{b} = \vec{0}$（其中一个为零向量时也成立）
+- $\vec{a}\times\vec{b}=\vec{0}$ 当且仅当两向量线性相关；两者均非零时，即方向相同或相反。任意向量与零向量的叉积都为零。
 
 ## 空间中的平面与直线
 
 ### 平面方程
-点法式：$A(x - x_0) + B(y - y_0) + C(z - z_0) = 0$
+设法向量 $\vec{n}=(A,B,C)\ne\vec{0}$。经过点 $(x_0,y_0,z_0)$ 的平面点法式为 $A(x - x_0) + B(y - y_0) + C(z - z_0) = 0$。
 
 一般式：$Ax + By + Cz + D = 0$
 
 ### 两平面夹角
+取两平面的非零法向量 $(A_i,B_i,C_i)$（$i=1,2$）。这里的夹角 $\theta\in[0,\pi/2]$ 取较小角，平行或重合时为 $0$：
 $$\cos\theta = \frac{|A_1A_2 + B_1B_2 + C_1C_2|}{\sqrt{A_1^2+B_1^2+C_1^2}\sqrt{A_2^2+B_2^2+C_2^2}}$$
 
 ### 点面距
+点 $(x_0,y_0,z_0)$ 到平面 $Ax+By+Cz+D=0$（$A,B,C$ 不全为零）的距离为
 $$d = \frac{|Ax_0 + By_0 + Cz_0 + D|}{\sqrt{A^2 + B^2 + C^2}}$$
 
 ## 立体几何体积公式
+
+以下柱体、锥体的 $S$ 为底面积，$h$ 为垂直于底面的高。
 
 ### 棱柱/圆柱
 $$V = Sh$$
@@ -43,7 +48,9 @@ $$V = Sh$$
 $$V = \frac{1}{3}Sh$$
 
 ### 球体
+设 $r$ 为球的半径，此处的 $S$ 为球面面积：
 $$V = \frac{4}{3}\pi r^3, \quad S = 4\pi r^2$$
 
-### 台体
+### 棱台和圆台
+用平行于底面的平面截棱锥或圆锥，取截面与底面之间的部分。设 $S_1,S_2$ 是两底面面积，$h$ 是两底面之间的垂直距离，则
 $$V = \frac{1}{3}h(S_1 + S_2 + \sqrt{S_1S_2})$$
