@@ -103,7 +103,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
 
           <div>
             <label htmlFor="api-key" className="block text-xs text-gray-400 mb-1.5">
-              API Key {settings.apiKeyConfigured && form.provider === settings.provider ? '（已保存，留空不变）' : ''}
+              API Key {settings.apiKeyConfigured && form.provider === settings.provider ? '（已配置，留空沿用）' : ''}
             </label>
             <input
               id="api-key"
@@ -114,6 +114,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 placeholder:text-gray-400"
             />
             <p className="mt-1.5 text-[11px] text-gray-400">切换服务商会清除旧 Key，避免把凭据发送给错误厂商。</p>
+            {settings.keyStorage === 'session' && (
+              <p className="mt-1 text-xs text-amber-300">系统密钥存储不可用。密钥仅在本次运行期间有效，重启后需要重新输入。</p>
+            )}
+            {settings.keyStorage === 'locked' && (
+              <p className="mt-1 text-xs text-amber-300">系统暂时无法解锁已存密钥。可解锁后重启，或输入新密钥替换。若系统加密不可用，新密钥仅在本次运行期间有效。</p>
+            )}
           </div>
 
           <div>
@@ -146,7 +152,8 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
             </span>
           </label>
 
-          {saveError && <p className="text-xs text-red-400">保存失败：{saveError}</p>}
+          {settings.loadError && <p role="alert" className="text-xs text-red-400">{settings.loadError}</p>}
+          {saveError && <p role="alert" className="text-xs text-red-400">保存失败：{saveError}</p>}
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-4 border-t border-gray-800">

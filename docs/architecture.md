@@ -14,7 +14,7 @@
 负责输入、展示和本地交互状态，不持有 API Key，也不能指定任意远程 endpoint。
 
 - `store/chat.ts`：消息、图片附件、请求编号、RAG 元数据、loading/error。
-- `store/settings.ts`：只接收 `apiKeyConfigured` 布尔值。
+- `store/settings.ts` 接收公开偏好、密钥配置状态及存储模式。
 - `useChatSubmit.ts`：生成 `requestId`，订阅结构化 `ChatEvent` 并过滤其他请求。
 
 ### Preload
@@ -57,15 +57,15 @@ interface ChatRequest {
 
 ```text
 resources/knowledge/**/*.md
-→ splitText(500, overlap=50)
-→ 1–3 字符 n-gram 计数
+→ 按标题切分，较长小节再按段落切块
+→ 术语和公式归一化、正文与标题特征
 → 平滑 IDF + L2 归一化
 → 内存稀疏 Map 向量
 
 用户 query
 → 同一 TF-IDF 空间
-→ 余弦相似度
-→ 降序、去重、Top-5
+→ 余弦相似度与查询词覆盖度
+→ 最低相关度、相对首条的筛选、去重，最多五条
 → RagHit { source, excerpt, score }
 → 有边界标记的 system prompt
 ```
@@ -105,9 +105,9 @@ resources/knowledge/**/*.md
 
 设置文件版本为 1，包含 Provider、模型、温度、RAG 开关和加密后的 Key。
 
-- Renderer 只知道是否已配置 Key。
-- `safeStorage` 可用时存储其 base64 加密结果。
-- 不可用时回退到当前用户目录中的 `settings.json`，并请求 `0600` 文件模式；Windows 的最终 ACL 仍由系统控制。
+- Renderer 接收 Key 的配置状态及存储模式。
+- 系统安全存储可用时保存加密结果；不可用时 Key 仅保存在主进程内存。首次读取旧版明文设置时原子替换该文件。
+- 系统暂时无法解密时保留已有密文。保存其他偏好不会覆盖该密文。
 - 切换 Provider 时，如果没有同时提交新 Key，会清空旧 Key。
 
 ## 打包
@@ -120,6 +120,5 @@ resources/knowledge/**/*.md
 
 1. Provider mock server 集成测试与 Electron E2E。
 2. 历史消息 token 预算和摘要。
-3. 聊天本地持久化与可删除记录。
-4. 知识文档的数学同行审校与版本元数据。
-5. 若语料显著扩大，再评估 BM25、embedding 与 reranker，而不是提前引入向量数据库。
+3. 知识文档的数学同行审校与版本元数据。
+4. 若语料显著扩大，再评估 BM25、embedding 与 reranker。

@@ -170,7 +170,8 @@ export default function HistoryDrawer({ onClose }: HistoryDrawerProps) {
                           onClick={() => {
                             if (window.confirm(`确定删除“${item.title}”吗？`)) void deleteConversation(item.id)
                           }}
-                          className="rounded-md p-2 text-red-400/70 hover:bg-red-900/40 hover:text-red-300"
+                          disabled={chatLoading && item.id === currentId}
+                          className="rounded-md p-2 text-red-400/70 hover:bg-red-900/40 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
                           title="删除"
                         >
                           <Trash2 size={13} />

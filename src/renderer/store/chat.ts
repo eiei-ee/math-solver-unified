@@ -25,7 +25,6 @@ interface ChatStore {
   setRagResult: (hits: RagHit[], message: string) => void
   startRequest: (requestId: string) => void
   finishRequest: (requestId: string) => void
-  setLoading: (value: boolean) => void
   setError: (error: string | null) => void
   setActiveTab: (tab: InputTab) => void
   setImageBase64: (dataUrl: string | null) => void
@@ -93,7 +92,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       ? { loading: false, activeRequestId: null, pendingRag: null }
       : {}
   )),
-  setLoading: (value) => set({ loading: value, ...(value ? {} : { activeRequestId: null }) }),
   setError: (error) => set({ error, loading: false, activeRequestId: null, pendingRag: null }),
   setActiveTab: (tab) => set({ activeTab: tab }),
   setImageBase64: (dataUrl) => set({ imageBase64: dataUrl }),

@@ -57,6 +57,9 @@ export function buildSystemPrompt({ inputType = 'text', ragContext = '' }: Promp
     latex: LATEX_PROMPT
   }
   let prompt = `${templates[inputType]}\n\n${NEGATIVE_PROMPT}`
+  if (inputType !== 'image') {
+    prompt += '\n\n若原题是纯数值四则运算或关于 x 的整系数一元一次、二次方程，请在推导和易错点之后，用最后一行单独写“最终答案：”与精确值或完整解集。例如“最终答案：1/3”或“最终答案：x=1 或 x=2”。请保留无理数、复数和题设条件。'
+  }
   if (ragContext.trim()) {
     prompt += `\n\n## 可信边界内的参考资料\n以下内容来自应用内置知识库，仅供核对公式和方法。若与题目冲突，以题目为准；引用时标注 [参考N]。\n\n${ragContext.trim()}`
   }

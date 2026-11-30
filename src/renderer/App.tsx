@@ -5,6 +5,7 @@ import AnswerPanel from './components/AnswerPanel'
 import SettingsDialog from './components/SettingsDialog'
 import HistoryDrawer from './components/HistoryDrawer'
 import { useChatStore } from './store/chat'
+import { useHistoryStore } from './store/history'
 import { useSettingsStore } from './store/settings'
 
 export default function App() {
@@ -16,6 +17,8 @@ export default function App() {
   const setError = useChatStore(s => s.setError)
   const newConversation = useChatStore(s => s.newConversation)
   const loading = useChatStore(s => s.loading)
+  const failedSaves = useHistoryStore(s => s.failedSaves)
+  const retrySave = useHistoryStore(s => s.saveCurrent)
 
   useEffect(() => {
     loadSettings()
@@ -68,6 +71,13 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {failedSaves.map(({ snapshot, reason }) => (
+        <div key={snapshot.id} role="alert" className="flex items-center gap-3 border-b border-red-800 bg-red-950 px-4 py-2 text-sm text-red-200">
+          <span>“{snapshot.title}”尚未保存。{reason}</span>
+          <button disabled={loading} className="shrink-0 underline" onClick={() => void retrySave(snapshot)}>重试保存</button>
+        </div>
+      ))}
 
       <div className="flex-1 flex overflow-hidden">
         <InputPanel />

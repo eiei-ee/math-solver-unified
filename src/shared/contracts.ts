@@ -22,6 +22,7 @@ export interface PublicSettings {
   temperature: number
   useRag: boolean
   apiKeyConfigured: boolean
+  keyStorage: 'system' | 'session' | 'locked'
 }
 
 export interface SettingsUpdate {

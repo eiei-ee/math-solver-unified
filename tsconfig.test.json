@@ -11,10 +11,10 @@
     "types": ["node"]
   },
   "include": [
-    "src/shared/contracts.ts",
-    "src/shared/providerCatalog.ts",
-    "src/shared/providers.ts",
-    "src/shared/prompts.ts",
+    "src/renderer/env.d.ts",
+    "src/renderer/hooks/useChatSubmit.ts",
+    "src/shared/**/*.ts",
+    "src/main/settings.ts",
     "src/main/messageMapper.ts",
     "src/main/conversations.ts",
     "src/main/ragCore.ts",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Copy, Download, Eraser, RotateCcw, Square } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
@@ -6,15 +6,31 @@ import remarkMath from 'remark-math'
 import { useChatSubmit } from '../hooks/useChatSubmit'
 import { useChatStore } from '../store/chat'
 import type { ChatMessage } from '../store/chat'
+import { checkAnswer } from '../../shared/answerCheck'
+
+const checkLabels = { match: '最终答案一致', mismatch: '最终答案不一致', unchecked: '未独立校验' }
+
+const LocalCheck = memo(function LocalCheck({ question, answer }: { question?: ChatMessage; answer: string }) {
+  const result = checkAnswer(question, answer)
+  const color = result.status === 'match' ? 'text-emerald-300' : result.status === 'mismatch' ? 'text-amber-300' : 'text-gray-400'
+  return (
+    <div className={`mt-3 border-t border-gray-800 pt-2 text-xs ${color}`}>
+      <strong>本地校验 · {checkLabels[result.status]}</strong>
+      <p className="mt-1">{result.detail}</p>
+    </div>
+  )
+})
 
 function buildMarkdown(messages: ChatMessage[]): string {
   const sections = messages.map((message, index) => {
     const speaker = message.role === 'user' ? '题目' : '解答'
     const imageNote = message.imageDataUrl ? '\n\n> 本题包含一张图片（导出文件不内嵌图片数据）。' : ''
     const references = message.ragHits?.length
-      ? `\n\n### 知识库参考\n\n${message.ragHits.map(hit => `- ${hit.source}（相似度 ${(hit.score * 100).toFixed(1)}%）`).join('\n')}`
+      ? `\n\n### 知识库参考\n\n${message.ragHits.map(hit => `- ${hit.source}（检索相关度 ${hit.score.toFixed(3)}）`).join('\n')}`
       : ''
-    return `## ${index + 1}. ${speaker}\n\n${message.content.trim() || '...'}${imageNote}${references}`
+    const result = message.role === 'assistant' ? checkAnswer(messages[index - 1], message.content) : undefined
+    const check = result ? `\n\n> 本地校验 · ${checkLabels[result.status]}。\n> ${result.detail}` : ''
+    return `## ${index + 1}. ${speaker}\n\n${message.content.trim() || '...'}${imageNote}${references}${check}`
   })
 
   return [
@@ -34,7 +50,7 @@ function findLatestUserIndex(messages: ChatMessage[]): number {
 }
 
 export default function AnswerPanel() {
-  const { activeRequestId, messages, loading, error, clearMessages, setLoading, setMessages, setError } = useChatStore()
+  const { activeRequestId, messages, loading, error, clearMessages, setMessages, setError } = useChatStore()
   const { submitChat } = useChatSubmit()
   const [status, setStatus] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -62,7 +78,6 @@ export default function AnswerPanel() {
 
   const handleCancel = async () => {
     if (activeRequestId) await window.electronAPI.cancelChat(activeRequestId)
-    setLoading(false)
   }
 
   const handleCopy = async () => {
@@ -184,6 +199,9 @@ export default function AnswerPanel() {
                       {message.content || '...'}
                     </ReactMarkdown>
                   </div>
+                  {(!loading || index < messages.length - 1) && (
+                    <LocalCheck question={messages[index - 1]} answer={message.content} />
+                  )}
                   {message.ragStatus && (
                     <details className="mt-3 border-t border-gray-800 pt-2 text-xs text-gray-400">
                       <summary className="cursor-pointer select-none flex items-center gap-1.5 hover:text-gray-300">
@@ -196,7 +214,7 @@ export default function AnswerPanel() {
                             <div key={`${hit.source}-${hitIndex}`} className="rounded-md bg-gray-950/70 border border-gray-800 p-2.5">
                               <div className="flex items-center justify-between gap-3 text-gray-400">
                                 <span>{hit.source}</span>
-                                <span>{(hit.score * 100).toFixed(1)}%</span>
+                                <span>检索相关度 {hit.score.toFixed(3)}</span>
                               </div>
                               <p className="mt-1.5 whitespace-pre-wrap line-clamp-4 text-gray-400">{hit.excerpt}</p>
                             </div>

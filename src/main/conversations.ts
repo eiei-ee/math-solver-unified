@@ -1,6 +1,8 @@
 import { app } from 'electron'
-import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync } from 'fs'
+import { createHash } from 'crypto'
 import { join } from 'path'
+import { syncDirectory, writeFileAtomic } from './atomicFile'
 import type {
   ConversationMessage,
   ConversationSummary,
@@ -15,17 +17,16 @@ interface ConversationFile {
   conversations: SavedConversation[]
 }
 
-const MAX_CONVERSATIONS = 100
-const MAX_MESSAGES = 80
-const MAX_MESSAGE_LENGTH = 30_000
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-const MAX_STORED_IMAGE_BYTES = 50 * 1024 * 1024
+const MAX_RECORD_BYTES = 128 * 1024 * 1024
 const ID_PATTERN = /^[a-zA-Z0-9-]{8,80}$/
 
-let cached: SavedConversation[] | null = null
+let ready = false
+let index: Map<string, { summary: ConversationSummary; text: string }> | null = null
 
-function storePath(): string {
-  return join(app.getPath('userData'), 'conversations.json')
+function recordName(id: string): string {
+  // Case-sensitive IDs must remain distinct even on a case-insensitive filesystem.
+  return createHash('sha256').update(id).digest('hex') + '.json'
 }
 
 function cleanTitle(value: unknown): string {
@@ -56,8 +57,6 @@ function cleanMessage(value: unknown): ConversationMessage | null {
   if (!value || typeof value !== 'object') return null
   const message = value as Partial<ConversationMessage>
   if ((message.role !== 'user' && message.role !== 'assistant') || typeof message.content !== 'string') return null
-  if (message.content.length > MAX_MESSAGE_LENGTH) return null
-
   const imageDataUrl = typeof message.imageDataUrl === 'string' &&
     /^data:image\/(png|jpeg|gif|webp);base64,/.test(message.imageDataUrl) &&
     message.imageDataUrl.length <= MAX_IMAGE_BYTES * 1.4
@@ -65,6 +64,7 @@ function cleanMessage(value: unknown): ConversationMessage | null {
       : undefined
   const inputType = cleanInputType(message.inputType)
   const ragHits = cleanRagHits(message.ragHits)
+  if (message.imageDataUrl !== undefined && imageDataUrl === undefined) return null
 
   return {
     role: message.role,
@@ -77,12 +77,16 @@ function cleanMessage(value: unknown): ConversationMessage | null {
   }
 }
 
-function cleanConversation(value: unknown): SavedConversation | null {
-  if (!value || typeof value !== 'object') return null
+function readConversation(value: unknown): SavedConversation {
+  if (!value || typeof value !== 'object') throw new Error('本地对话数据无效')
   const conversation = value as Partial<SavedConversation>
-  if (typeof conversation.id !== 'string' || !ID_PATTERN.test(conversation.id) || !Array.isArray(conversation.messages)) return null
-  const messages = conversation.messages.slice(-MAX_MESSAGES).map(cleanMessage).filter((item): item is ConversationMessage => Boolean(item))
-  if (messages.length === 0) return null
+  if (typeof conversation.id !== 'string' || !ID_PATTERN.test(conversation.id)) throw new Error('无效的对话编号')
+  if (!Array.isArray(conversation.messages) || !conversation.messages.length) throw new Error('对话没有消息')
+  const messages = conversation.messages.map(message => {
+    const clean = cleanMessage(message)
+    if (!clean) throw new Error('对话中包含无效消息')
+    return clean
+  })
   const now = new Date().toISOString()
   const createdAt = validDate(conversation.createdAt, now)
   return {
@@ -94,103 +98,123 @@ function cleanConversation(value: unknown): SavedConversation | null {
   }
 }
 
-function imageBytes(conversation: SavedConversation): number {
-  return conversation.messages.reduce((total, message) => {
-    if (!message.imageDataUrl) return total
-    const payload = message.imageDataUrl.slice(message.imageDataUrl.indexOf(',') + 1)
-    return total + Math.floor(payload.length * 0.75)
-  }, 0)
-}
-
-function compact(conversations: SavedConversation[]): SavedConversation[] {
-  const sorted = [...conversations].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-  const result: SavedConversation[] = []
-  let storedImageBytes = 0
-  for (const conversation of sorted) {
-    if (result.length >= MAX_CONVERSATIONS) break
-    const nextImageBytes = imageBytes(conversation)
-    if (storedImageBytes + nextImageBytes > MAX_STORED_IMAGE_BYTES) continue
-    storedImageBytes += nextImageBytes
-    result.push(conversation)
+function historyDirectory(): string {
+  const root = app.getPath('userData')
+  const directory = join(root, 'conversations-v2')
+  if (ready) return directory
+  const legacy = join(root, 'conversations.json')
+  const receipt = '.migration-sha256'
+  if (!existsSync(directory)) {
+    if (existsSync(legacy)) {
+      const source = readFileSync(legacy)
+      const parsed = JSON.parse(source.toString('utf8')) as Partial<ConversationFile>
+      if (parsed?.version !== 1 || !Array.isArray(parsed.conversations)) throw new Error('旧版历史格式无效，迁移已停止')
+      const staging = directory + '.migrating'
+      // A crash before publishing leaves the legacy archive intact for a fresh retry.
+      rmSync(staging, { recursive: true, force: true })
+      mkdirSync(staging, { mode: 0o700 })
+      for (const raw of parsed.conversations) {
+        const conversation = readConversation(raw)
+        const file = join(staging, recordName(conversation.id))
+        if (existsSync(file)) throw new Error('旧版历史包含重复的对话编号，迁移已停止')
+        writeFileAtomic(file, JSON.stringify(conversation))
+      }
+      writeFileAtomic(join(staging, receipt), createHash('sha256').update(source).digest('hex'))
+      renameSync(staging, directory)
+      syncDirectory(root)
+    } else {
+      mkdirSync(directory, { mode: 0o700 })
+    }
   }
-  return result
-}
-
-function load(): SavedConversation[] {
-  if (cached) return cached
-  try {
-    if (!existsSync(storePath())) return (cached = [])
-    const parsed = JSON.parse(readFileSync(storePath(), 'utf-8')) as Partial<ConversationFile>
-    if (parsed.version !== 1 || !Array.isArray(parsed.conversations)) return (cached = [])
-    cached = compact(parsed.conversations.map(cleanConversation).filter((item): item is SavedConversation => Boolean(item)))
-  } catch {
-    cached = []
+  // Retire only the archive we actually published, including after a restart.
+  const proof = join(directory, receipt)
+  if (existsSync(legacy)) {
+    const digest = createHash('sha256').update(readFileSync(legacy)).digest('hex')
+    if (!existsSync(proof) || readFileSync(proof, 'utf8') !== digest) {
+      throw new Error('检测到未迁移的旧版历史与新版目录并存，请先备份并移开冲突文件 conversations.json')
+    }
+    unlinkSync(legacy)
+    syncDirectory(root)
   }
-  return cached
+  if (existsSync(proof)) unlinkSync(proof)
+  for (const name of readdirSync(directory)) {
+    if (/^[a-f0-9]{64}\.json\.tmp$/.test(name)) unlinkSync(join(directory, name))
+  }
+  ready = true
+  return directory
 }
 
-function persist(conversations: SavedConversation[]): void {
-  cached = compact(conversations)
-  const file: ConversationFile = { version: 1, conversations: cached }
-  writeFileSync(storePath(), JSON.stringify(file, null, 2), { encoding: 'utf-8', mode: 0o600 })
-}
-
-function summary(conversation: SavedConversation): ConversationSummary {
+function indexEntry(conversation: SavedConversation) {
   return {
-    id: conversation.id,
-    title: conversation.title,
-    createdAt: conversation.createdAt,
-    updatedAt: conversation.updatedAt,
-    messageCount: conversation.messages.length
+    summary: {
+      id: conversation.id,
+      title: conversation.title,
+      createdAt: conversation.createdAt,
+      updatedAt: conversation.updatedAt,
+      messageCount: conversation.messages.length
+    },
+    text: conversation.messages.map(message => message.content.toLocaleLowerCase()).join('\n')
   }
 }
 
 export function listConversations(query = ''): ConversationSummary[] {
+  const directory = historyDirectory()
+  if (!index) {
+    const loaded = new Map<string, ReturnType<typeof indexEntry>>()
+    for (const name of readdirSync(directory)) {
+      if (!/^[a-f0-9]{64}\.json$/.test(name)) continue
+      const conversation = readConversation(JSON.parse(readFileSync(join(directory, name), 'utf8')))
+      if (recordName(conversation.id) !== name) throw new Error('对话文件与对话编号不一致')
+      loaded.set(conversation.id, indexEntry(conversation))
+    }
+    index = loaded
+  }
   const needle = query.trim().toLocaleLowerCase().slice(0, 100)
-  return load()
-    .filter(conversation => !needle || conversation.title.toLocaleLowerCase().includes(needle) ||
-      conversation.messages.some(message => message.content.toLocaleLowerCase().includes(needle)))
-    .map(summary)
+  return [...index.values()]
+    .filter(entry => !needle || entry.summary.title.toLocaleLowerCase().includes(needle) || entry.text.includes(needle))
+    .map(entry => entry.summary)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
 }
 
 export function getConversation(id: string): SavedConversation | null {
   if (!ID_PATTERN.test(id)) return null
-  return load().find(conversation => conversation.id === id) ?? null
+  const file = join(historyDirectory(), recordName(id))
+  if (!existsSync(file)) return null
+  const conversation = readConversation(JSON.parse(readFileSync(file, 'utf8')))
+  if (conversation.id !== id) throw new Error('对话文件与对话编号不一致')
+  return conversation
+}
+
+function persist(conversation: SavedConversation): SavedConversation {
+  const json = JSON.stringify(conversation)
+  if (Buffer.byteLength(json) > MAX_RECORD_BYTES) throw new Error('此对话已超过 128 MiB，请导出并新建对话')
+  writeFileAtomic(join(historyDirectory(), recordName(conversation.id)), json)
+  index?.set(conversation.id, indexEntry(conversation))
+  return conversation
 }
 
 export function upsertConversation(value: ConversationUpsert): SavedConversation {
-  if (!ID_PATTERN.test(value.id)) throw new Error('无效的对话编号')
-  if (!Array.isArray(value.messages) || value.messages.length === 0 || value.messages.length > MAX_MESSAGES) {
-    throw new Error('对话消息数量无效')
-  }
-  const messages = value.messages.map(cleanMessage)
-  if (messages.some(message => !message)) throw new Error('对话中包含无效消息')
-  const now = new Date().toISOString()
-  const existing = load().find(conversation => conversation.id === value.id)
-  const conversation: SavedConversation = {
-    id: value.id,
-    title: cleanTitle(value.title),
-    createdAt: existing?.createdAt ?? validDate(value.createdAt, now),
-    updatedAt: now,
-    messages: messages as ConversationMessage[]
-  }
-  if (imageBytes(conversation) > MAX_STORED_IMAGE_BYTES) throw new Error('当前对话中的图片总量超过本地历史上限')
-  persist([conversation, ...load().filter(item => item.id !== conversation.id)])
-  return conversation
+  const conversation = readConversation(value)
+  const existing = index?.get(conversation.id)?.summary ?? getConversation(conversation.id)
+  conversation.createdAt = existing?.createdAt ?? conversation.createdAt
+  conversation.updatedAt = new Date().toISOString()
+  return persist(conversation)
 }
 
 export function renameConversation(id: string, title: string): SavedConversation {
   const existing = getConversation(id)
   if (!existing) throw new Error('找不到该对话')
   const renamed = { ...existing, title: cleanTitle(title), updatedAt: new Date().toISOString() }
-  persist([renamed, ...load().filter(item => item.id !== id)])
-  return renamed
+  return persist(renamed)
 }
 
 export function deleteConversation(id: string): boolean {
   if (!ID_PATTERN.test(id)) return false
-  const next = load().filter(conversation => conversation.id !== id)
-  if (next.length === load().length) return false
-  persist(next)
+  const directory = historyDirectory()
+  const file = join(directory, recordName(id))
+  if (!existsSync(file)) return false
+  unlinkSync(file)
+  index?.delete(id)
+  syncDirectory(directory)
   return true
 }

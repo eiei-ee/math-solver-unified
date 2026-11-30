@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ConversationSummary } from '../../shared/contracts'
+import type { ConversationSummary, ConversationUpsert } from '../../shared/contracts'
 import { useChatStore } from './chat'
 
 interface HistoryStore {
@@ -7,9 +7,10 @@ interface HistoryStore {
   query: string
   loading: boolean
   error: string | null
+  failedSaves: { snapshot: ConversationUpsert; reason: string }[]
   setQuery: (query: string) => void
   refresh: () => Promise<void>
-  saveCurrent: () => Promise<void>
+  saveCurrent: (retry?: ConversationUpsert) => Promise<void>
   openConversation: (id: string) => Promise<boolean>
   renameConversation: (id: string, title: string) => Promise<void>
   deleteConversation: (id: string) => Promise<void>
@@ -25,6 +26,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
   query: '',
   loading: false,
   error: null,
+  failedSaves: [],
 
   setQuery: (query) => set({ query }),
 
@@ -38,20 +40,25 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
     }
   },
 
-  saveCurrent: async () => {
+  saveCurrent: async (retry) => {
     const chat = useChatStore.getState()
-    if (chat.messages.length === 0) return
+    const snapshot = retry && retry.id !== chat.conversationId ? retry : {
+      id: chat.conversationId,
+      title: chat.conversationTitle || deriveTitle(),
+      createdAt: chat.conversationCreatedAt,
+      messages: chat.messages
+    }
+    if (snapshot.messages.length === 0) return
     try {
-      const conversation = await window.electronAPI.saveConversation({
-        id: chat.conversationId,
-        title: chat.conversationTitle || deriveTitle(),
-        createdAt: chat.conversationCreatedAt,
-        messages: chat.messages
-      })
-      useChatStore.getState().updateConversationMeta(conversation)
+      const conversation = await window.electronAPI.saveConversation(snapshot)
+      if (useChatStore.getState().conversationId === snapshot.id) {
+        useChatStore.getState().updateConversationMeta(conversation)
+      }
+      set(state => ({ failedSaves: state.failedSaves.filter(item => item.snapshot.id !== snapshot.id) }))
       await get().refresh()
     } catch (error) {
-      set({ error: `对话历史保存失败：${error instanceof Error ? error.message : String(error)}` })
+      const reason = error instanceof Error ? error.message : String(error)
+      set(state => ({ failedSaves: [...state.failedSaves.filter(item => item.snapshot.id !== snapshot.id), { snapshot, reason }] }))
     }
   },
 
@@ -59,7 +66,10 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
     if (useChatStore.getState().loading) return false
     set({ loading: true, error: null })
     try {
-      const conversation = await window.electronAPI.getConversation(id)
+      const unsaved = get().failedSaves.find(item => item.snapshot.id === id)
+      const conversation = unsaved
+        ? { ...unsaved.snapshot, updatedAt: unsaved.snapshot.createdAt }
+        : await window.electronAPI.getConversation(id)
       if (!conversation) throw new Error('找不到该对话')
       useChatStore.getState().loadConversation(conversation)
       set({ loading: false })
@@ -85,8 +95,11 @@ export const useHistoryStore = create<HistoryStore>((set, get) => ({
   },
 
   deleteConversation: async (id) => {
+    const chat = useChatStore.getState()
+    if (chat.loading && chat.conversationId === id) return
     try {
       await window.electronAPI.deleteConversation(id)
+      set(state => ({ failedSaves: state.failedSaves.filter(item => item.snapshot.id !== id) }))
       if (useChatStore.getState().conversationId === id) useChatStore.getState().newConversation()
       await get().refresh()
     } catch (error) {
